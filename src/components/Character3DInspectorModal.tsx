@@ -5,6 +5,7 @@ import { X, Eye, RotateCw } from 'lucide-react';
 import { ALL_CHARACTERS, CHARACTERS } from '@shared/characters';
 import { CharacterId, FighterAction } from '@shared/types';
 import { cloneCharacterRig } from '@/game/three/Fighter3DLoader';
+import { addCinematicLights, applyStudioEnvironment, configureRealisticRenderer, disposeStudioEnvironment } from '@/game/three/realism';
 
 type ViewPreset = 'front' | 'side' | 'back' | 'three_quarter' | 'fighting_stance';
 
@@ -57,10 +58,7 @@ export const Character3DInspectorModal: React.FC<Character3DInspectorModalProps>
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth || 640, container.clientHeight || 420, false);
-    renderer.shadowMap.enabled = true;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    configureRealisticRenderer(renderer, 0.9);
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     container.appendChild(renderer.domElement);
@@ -81,24 +79,12 @@ export const Character3DInspectorModal: React.FC<Character3DInspectorModalProps>
     controls.update();
     controlsRef.current = controls;
 
-    scene.add(new THREE.HemisphereLight(0xfff5eb, 0x334155, 1.4));
-    const key = new THREE.DirectionalLight(0xfff7ea, 2.0);
-    key.position.set(3, 6, 4);
-    key.castShadow = true;
-    key.shadow.bias = -0.0008;
-    scene.add(key);
-
-    const frontFill = new THREE.DirectionalLight(0xfffaf0, 0.9);
-    frontFill.position.set(0, 2.2, 5);
-    scene.add(frontFill);
-
-    const rim = new THREE.DirectionalLight(0x38bdf8, 1.0);
-    rim.position.set(-4, 3, -3);
-    scene.add(rim);
+    applyStudioEnvironment(renderer, scene, 0.35);
+    addCinematicLights(scene, { shadowBox: [-2, 2, 2.5, -0.5] });
 
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(1.5, 48),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.2 })
+      new THREE.MeshStandardMaterial({ color: 0x5b5f68, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 })
     );
     floor.rotation.x = -Math.PI * 0.5;
     floor.receiveShadow = true;
@@ -158,6 +144,7 @@ export const Character3DInspectorModal: React.FC<Character3DInspectorModalProps>
       mixerRef.current?.stopAllAction();
       floor.geometry.dispose();
       (floor.material as THREE.Material).dispose();
+      disposeStudioEnvironment(renderer);
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

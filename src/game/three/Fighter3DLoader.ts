@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader, GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CharacterId } from '@shared/types';
+import { upgradeMaterialsForRealism } from './realism';
 
 export interface LoadedCharacterAsset {
   scene: THREE.Group;
@@ -19,7 +20,11 @@ export function loadCharacterGLB(charId: CharacterId): Promise<GLTF> {
   const p = new Promise<GLTF>((resolve, reject) => {
     loader.load(
       url,
-      (gltf) => resolve(gltf),
+      (gltf) => {
+        // Upgrade once on the source scene: every clone and portrait shares the realistic materials
+        upgradeMaterialsForRealism(gltf.scene);
+        resolve(gltf);
+      },
       undefined,
       (err) => {
         cache.delete(charId);

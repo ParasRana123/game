@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { MatchState } from '@shared/types';
 import { Fighter3DActor } from './Fighter3DActor';
+import { addCinematicLights, applyStudioEnvironment, configureRealisticRenderer, disposeStudioEnvironment } from './realism';
 
 interface ThreeFightCanvasProps {
   matchStateRef: React.MutableRefObject<MatchState | null>;
@@ -29,11 +30,7 @@ export const ThreeFightCanvas: React.FC<ThreeFightCanvasProps> = ({
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth || 1280, container.clientHeight || 720, false);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    configureRealisticRenderer(renderer, 0.95);
 
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
@@ -47,39 +44,13 @@ export const ThreeFightCanvas: React.FC<ThreeFightCanvasProps> = ({
     camera.position.set(0, 2.8224, 13.188);
     camera.lookAt(0, 2.8224, 0);
 
-    // Balanced 3-Point + Front-Fill Arcade Studio Lighting + Ground Shadow Plane
-    const hemi = new THREE.HemisphereLight(0xfff5eb, 0x334155, 1.35);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xfff7ea, 1.95);
-    keyLight.position.set(4.5, 9.5, 7.5);
-    keyLight.castShadow = true;
-    keyLight.shadow.bias = -0.0008;
-    keyLight.shadow.normalBias = 0.02;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 25;
-    keyLight.shadow.camera.left = -8;
-    keyLight.shadow.camera.right = 8;
-    keyLight.shadow.camera.top = 6;
-    keyLight.shadow.camera.bottom = -2;
-    scene.add(keyLight);
-
-    const frontFill = new THREE.DirectionalLight(0xfffaf0, 0.95);
-    frontFill.position.set(0.0, 3.2, 8.5);
-    scene.add(frontFill);
-
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.95);
-    rimLight.position.set(-6.0, 5.0, -5.0);
-    scene.add(rimLight);
-
-    const warmFill = new THREE.DirectionalLight(0xf97316, 0.55);
-    warmFill.position.set(6.0, 3.0, -4.0);
-    scene.add(warmFill);
+    // Image-based studio lighting + cinematic key/fill/bounce/rim rig with soft contact shadows
+    applyStudioEnvironment(renderer, scene, 0.35);
+    addCinematicLights(scene, { scale: 1.4, shadowBox: [-8, 8, 6, -2] });
 
     const groundPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(24, 8),
-      new THREE.ShadowMaterial({ opacity: 0.48 })
+      new THREE.ShadowMaterial({ opacity: 0.55 })
     );
     groundPlane.rotation.x = -Math.PI * 0.5;
     groundPlane.position.y = 0.0;
@@ -146,6 +117,7 @@ export const ThreeFightCanvas: React.FC<ThreeFightCanvasProps> = ({
       }
       groundPlane.geometry.dispose();
       (groundPlane.material as THREE.Material).dispose();
+      disposeStudioEnvironment(renderer);
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
