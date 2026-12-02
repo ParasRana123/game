@@ -30,7 +30,7 @@ from scripts.modeling.rig_and_anim import (
 
 CHARACTER_SPECS = {
     "vikas_guru": {
-        "skin": "#dfa884", "primary": "#d7cec0", "secondary": "#f4f5f7", "accent": "#6b7280",
+        "skin": "#ce9670", "primary": "#d7cec0", "secondary": "#f4f5f7", "accent": "#6b7280",
         "hair": "#e8ecf1", "footwear": "#291d14", "headgear": "beard_glasses", "prop": "mic",
         "scale_h": 1.00, "build_width": 1.07, "jaw_width": 1.10, "cheek": 1.12, "nose": 1.10,
         "brow": 1.15, "stubble": False, "tilak": False, "pattern": "kurta", "iris": "#2c190d",
@@ -194,6 +194,8 @@ def export_character_glb(char_id: str, out_path: str) -> dict:
             "body_skin": builder.add_material("body_skin", tex_idx=body_skin_tex, roughness=0.60),
             "eye": builder.add_material("eye", tex_idx=eye_tex, roughness=0.14),
             "hair": builder.add_material("hair", tex_idx=hair_tex, roughness=0.76),
+            "brow": builder.add_material("brow", tex_idx=hair_tex, base_color=[0.74, 0.73, 0.72, 1.0], roughness=0.80),
+            "jacket_seam": builder.add_material("jacket_seam", base_color=[0.56, 0.51, 0.44, 1.0], roughness=0.85, double_sided=True),
             "jacket": builder.add_material("jacket", tex_idx=jacket_tex, roughness=0.84, double_sided=True),
             "kurta": builder.add_material("kurta", tex_idx=kurta_tex, roughness=0.80, double_sided=True),
             "garment_primary": builder.add_material("garment_primary", tex_idx=jacket_tex, roughness=0.84, double_sided=True),

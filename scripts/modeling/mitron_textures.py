@@ -2,6 +2,11 @@ import io
 import numpy as np
 from PIL import Image
 
+from .mitron_model import mitron_beard_mask, mitron_hair_mask
+
+# Warm medium wheatish skin tone shared by face and hands (matches palette.skin in shared/characters.ts)
+SKIN_RGB = (206.0, 150.0, 112.0)
+
 
 def _png_bytes(arr: np.ndarray) -> bytes:
     img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), mode="RGBA")
@@ -21,11 +26,9 @@ def generate_mitron_face_texture() -> bytes:
     u = np.linspace(0.0, 1.0, w)[None, :]
     v = np.linspace(0.0, 1.0, h)[:, None]
 
-    # Warm natural Indian skin base (#dfa884)
+    # Warm wheatish skin base
     arr = np.zeros((h, w, 4), dtype=np.float32)
-    arr[..., 0] = 223.0
-    arr[..., 1] = 166.0
-    arr[..., 2] = 132.0
+    arr[..., 0], arr[..., 1], arr[..., 2] = SKIN_RGB
     arr[..., 3] = 255.0
 
     # Fine skin pore & tonal variation
@@ -69,12 +72,20 @@ def generate_mitron_face_texture() -> bytes:
     arr[..., 1] = arr[..., 1] * (1 - lips * 0.42) + 112.0 * (lips * 0.42)
     arr[..., 2] = arr[..., 2] * (1 - lips * 0.42) + 102.0 * (lips * 0.42)
 
-    # Subtle silver stubble transition around upper cheeks/sides so 3D beard blends naturally
-    side_stubble = (
-        np.exp(-(((v - 0.65) / 0.12) ** 2))
-        * (np.exp(-(((u - 0.38) / 0.05) ** 2)) + np.exp(-(((u - 0.62) / 0.05) ** 2)))
-    )
-    arr[..., :3] = arr[..., :3] * (1 - side_stubble[..., None] * 0.25) + 225.0 * (side_stubble[..., None] * 0.25)
+    # Age: faint crow's feet and a slightly darker, warmer under-eye
+    for eu, side in ((0.440, -1.0), (0.560, 1.0)):
+        for k in range(3):
+            line_v = 0.438 + (k - 1) * 0.010
+            cf = np.exp(-(((v - line_v - (u - eu) * 0.15 * side) / 0.0025) ** 2)) * np.exp(-(((u - (eu + side * 0.046)) / 0.012) ** 2))
+            arr[..., :3] *= (1.0 - cf[..., None] * 0.10)
+
+    # Silver stubble / skin shadow under the beard and scalp so the hair shells blend into the skin
+    uu = np.broadcast_to(u, (h, w))
+    vv = np.broadcast_to(v, (h, w))
+    under = np.clip(mitron_beard_mask(uu, vv) * 1.4, 0.0, 1.0) + np.clip(mitron_hair_mask(uu, vv) * 1.4, 0.0, 1.0)
+    under = np.clip(under, 0.0, 1.0)
+    grey = np.array([150.0, 142.0, 136.0], dtype=np.float32)
+    arr[..., :3] = arr[..., :3] * (1 - under[..., None] * 0.55) + grey * (under[..., None] * 0.55)
 
     return _png_bytes(arr)
 
@@ -84,9 +95,7 @@ def generate_mitron_body_skin_texture() -> bytes:
     w, h = 256, 256
     rng = np.random.default_rng(109)
     arr = np.zeros((h, w, 4), dtype=np.float32)
-    arr[..., 0] = 221.0
-    arr[..., 1] = 165.0
-    arr[..., 2] = 131.0
+    arr[..., 0], arr[..., 1], arr[..., 2] = SKIN_RGB[0] - 2.0, SKIN_RGB[1] - 1.0, SKIN_RGB[2] - 1.0
     arr[..., 3] = 255.0
     grain = rng.normal(0.0, 2.2, (h, w)).astype(np.float32)
     arr[..., 0] += grain
@@ -147,7 +156,7 @@ def generate_mitron_kurta_texture() -> bytes:
 
 
 def generate_mitron_hair_beard_texture() -> bytes:
-    """256x256 dense silver-white hair & beard strand texture with natural salt-and-silver depth."""
+    """256x256 silver-white hair & beard strands with a little salt-and-pepper grey for depth."""
     w, h = 256, 256
     rng = np.random.default_rng(407)
     u = np.linspace(0.0, 1.0, w)[None, :]
@@ -158,7 +167,8 @@ def generate_mitron_hair_beard_texture() -> bytes:
     fine = rng.normal(0.0, 4.5, (h, w)).astype(np.float32)
 
     arr = np.zeros((h, w, 4), dtype=np.float32)
-    base = 232.0 + strands + col_var + fine
+    pepper = (rng.random((h, w)) < 0.06).astype(np.float32) * -38.0
+    base = 224.0 + strands + col_var + fine + pepper
     arr[..., 0] = base
     arr[..., 1] = base + 1.0
     arr[..., 2] = base + 4.0

@@ -24,7 +24,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
       specialRating: 10,
     },
     palette: {
-      skin: '#dfa884',
+      skin: '#ce9670',
       primary: '#d7cec0',
       secondary: '#f4f5f7',
       accent: '#facc15',

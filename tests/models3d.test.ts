@@ -88,7 +88,7 @@ test('Redesigned Mitron (vikas_guru.glb) has dedicated Modi-inspired garment, sk
   const glbPath = path.resolve(process.cwd(), 'public', 'assets', 'models', 'vikas_guru.glb');
   const gltf = parseGlbJson(glbPath);
   const matNames = new Set(gltf.materials.map((m) => m.name));
-  for (const req of ['skin', 'body_skin', 'eye', 'hair', 'jacket', 'kurta', 'button', 'lapel_pin', 'glass_lens', 'metal', 'footwear']) {
+  for (const req of ['skin', 'body_skin', 'eye', 'hair', 'brow', 'jacket', 'jacket_seam', 'kurta', 'button', 'lapel_pin', 'glass_lens', 'metal', 'footwear']) {
     assert.ok(matNames.has(req), `Mitron GLB missing dedicated material: ${req}`);
   }
 });
