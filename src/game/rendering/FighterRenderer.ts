@@ -90,6 +90,8 @@ export class FighterRenderer {
   setBodyVisible(visible: boolean): void {
     this.rig.setVisible(visible);
     this.shadow.setVisible(visible);
+    // The 3D models are shorter than the 2D rig: sit the nameplate just above the 3D head
+    this.nameTag.y = (visible ? -184 : -166) * this.rig.scaleY;
   }
 
   update(state: FighterState, timeSec: number, groundY: number, lerpFactor = 0.55): void {

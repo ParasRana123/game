@@ -11,6 +11,8 @@ export interface FightSceneConfig {
   initialMatchState?: MatchState;
   onHudUpdate: (state: MatchState) => void;
   onFrameSync?: (state: MatchState) => void;
+  /** Camera framing from the 3D fight camera, in stage pixels; Phaser overlays follow it. */
+  getCameraView?: () => { centerX: number; centerY: number; zoom: number };
   onMatchEnd: (state: MatchState, durationSec: number) => void;
 }
 

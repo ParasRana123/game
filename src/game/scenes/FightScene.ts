@@ -13,7 +13,6 @@ import { createMatchState, emptyInput, stepMatchState } from '@shared/combat/eng
 import { AIStateMemory, computeAIInput, createAIMemory } from '@shared/combat/ai';
 import { AudioManager } from '@/audio/AudioManager';
 import { SocketClient } from '@/network/SocketClient';
-import { ArenaRenderer } from '../rendering/ArenaRenderer';
 import { drawProjectile, FighterRenderer } from '../rendering/FighterRenderer';
 import { FightSceneConfig, SceneLifecycleController } from './sceneLifecycle';
 
@@ -40,7 +39,6 @@ export class FightScene extends Phaser.Scene {
   private lifecycle: SceneLifecycleController;
   private cfg!: FightSceneConfig;
   private matchState!: MatchState;
-  private arenaRenderer!: ArenaRenderer;
   private fighterRenderers!: [FighterRenderer, FighterRenderer];
   private projectileGfx!: Phaser.GameObjects.Graphics;
   private fxGfx!: Phaser.GameObjects.Graphics;
@@ -116,7 +114,7 @@ export class FightScene extends Phaser.Scene {
 
   create(): void {
     if (!this.cfg) return;
-    this.cameras.main.setBounds(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
+    // No bounds: the camera follows the 3D fight camera (see syncCameraToThree)
     this.matchState =
       this.cfg.initialMatchState
         ? structuredClone(this.cfg.initialMatchState)
@@ -127,7 +125,7 @@ export class FightScene extends Phaser.Scene {
             this.cfg.isBossFight
           );
 
-    this.arenaRenderer = new ArenaRenderer(this, this.matchState.arenaId);
+    // The arena itself is rendered in 3D by ThreeFightCanvas underneath this transparent scene
     this.fighterRenderers = [
       new FighterRenderer(this, this.matchState.fighters[0]),
       new FighterRenderer(this, this.matchState.fighters[1]),
@@ -270,11 +268,7 @@ export class FightScene extends Phaser.Scene {
       }
     }
 
-    this.arenaRenderer.update(
-      timeSec,
-      Boolean(this.matchState.specialBanner),
-      this.matchState.isBossFight
-    );
+    this.syncCameraToThree();
 
     const lerp = this.cfg.mode === 'online' ? 0.38 : 0.72;
     this.fighterRenderers[0].update(this.matchState.fighters[0], timeSec, GROUND_Y, lerp);
@@ -284,6 +278,15 @@ export class FightScene extends Phaser.Scene {
     this.renderProjectiles(timeSec);
     this.renderParticles(clampedStepDelta(delta));
     this.renderDebugBoxes();
+  }
+
+  /** Match the Phaser camera to the 3D camera so projectiles, sparks and labels stay on the fighters. */
+  private syncCameraToThree(): void {
+    const view = this.cfg.getCameraView?.();
+    if (!view) return;
+    const cam = this.cameras.main;
+    cam.setZoom(view.zoom);
+    cam.centerOn(view.centerX, view.centerY);
   }
 
   private fixedStep(): void {

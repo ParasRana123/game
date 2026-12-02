@@ -3,8 +3,8 @@ import { CHARACTERS } from '@shared/characters';
 import { GROUND_Y, STAGE_WIDTH } from '@shared/combat/constants';
 import { FighterAction, FighterState } from '@shared/types';
 import { cloneCharacterRig } from './Fighter3DLoader';
+import { PX_TO_METERS } from './fightCamera';
 
-const PX_TO_METERS = 0.0112;
 const STAGE_HALF_W = STAGE_WIDTH * 0.5;
 
 const ONE_SHOT_ACTIONS = new Set<FighterAction>([

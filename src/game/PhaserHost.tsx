@@ -4,6 +4,7 @@ import { STAGE_HEIGHT, STAGE_WIDTH } from '@shared/combat/constants';
 import { InputState, MatchState } from '@shared/types';
 import { FightScene, FightSceneConfig } from './scenes/FightScene';
 import { ThreeFightCanvas } from './three/ThreeFightCanvas';
+import { FightCameraRig } from './three/fightCamera';
 
 interface PhaserHostProps {
   config: FightSceneConfig;
@@ -19,6 +20,8 @@ export const PhaserHost: React.FC<PhaserHostProps> = ({ config, paused, onSceneR
   const gameRef = useRef<Phaser.Game | null>(null);
   const matchStateRef = useRef<MatchState | null>(config.initialMatchState || null);
   const pausedRef = useRef<boolean>(paused);
+  // One camera rig drives both the 3D arena/fighters and the Phaser overlay camera
+  const cameraRigRef = useRef<FightCameraRig>(new FightCameraRig());
   pausedRef.current = paused;
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export const PhaserHost: React.FC<PhaserHostProps> = ({ config, paused, onSceneR
         matchStateRef.current = s;
         config.onHudUpdate(s);
       },
+      getCameraView: () => cameraRigRef.current.phaserView(),
     };
 
     const scene = new FightScene(sceneCfg);
@@ -45,7 +49,8 @@ export const PhaserHost: React.FC<PhaserHostProps> = ({ config, paused, onSceneR
       parent: container,
       width: STAGE_WIDTH,
       height: STAGE_HEIGHT,
-      backgroundColor: '#09090f',
+      // Transparent: the 3D arena renders underneath; Phaser only draws FX, projectiles and labels
+      transparent: true,
       scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -88,11 +93,11 @@ export const PhaserHost: React.FC<PhaserHostProps> = ({ config, paused, onSceneR
 
   return (
     <div className="relative w-full h-full overflow-hidden rounded-xl border border-amber-500/20 shadow-2xl bg-black">
+      <ThreeFightCanvas matchStateRef={matchStateRef} cameraRig={cameraRigRef.current} paused={paused} matchKey={matchKey} />
       <div
         ref={containerRef}
-        className="w-full h-full flex items-center justify-center"
+        className="absolute inset-0 z-10 w-full h-full flex items-center justify-center"
       />
-      <ThreeFightCanvas matchStateRef={matchStateRef} paused={paused} matchKey={matchKey} />
     </div>
   );
 };
